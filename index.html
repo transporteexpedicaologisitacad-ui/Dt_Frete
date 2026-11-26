@@ -1,0 +1,569 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Análise de Frete</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+<style>
+:root{--bg:#f5f6f8;--sf:#fff;--tx:#1b2430;--mu:#6b7686;--bd:#dde1e7;--c1:#2563eb;--c2:#ea7a17;--c3:#16a34a;--ac:#2563eb;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#11151b;--sf:#1a2029;--tx:#e8ecf1;--mu:#93a0b2;--bd:#2b3441;--c1:#5b92f5;--c2:#f0993f;--c3:#3ccf74;--ac:#5b92f5;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#11151b;--sf:#1a2029;--tx:#e8ecf1;--mu:#93a0b2;--bd:#2b3441;--c1:#5b92f5;--c2:#f0993f;--c3:#3ccf74;--ac:#5b92f5;color-scheme:dark}
+*{box-sizing:border-box}html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--tx);font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding:16px}
+h1{font-size:20px;margin:0}.top{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;margin-bottom:14px}
+.sub{color:var(--mu);font-size:12px}
+.panel{background:var(--sf);border:1px solid var(--bd);border-radius:12px;padding:14px;margin-bottom:14px}
+.btn{background:var(--ac);color:#fff;border:0;border-radius:8px;padding:9px 14px;font-weight:600;cursor:pointer;font-size:13px}
+.btn.alt{background:transparent;color:var(--tx);border:1px solid var(--bd)}
+.filters{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px}
+label.f{display:flex;flex-direction:column;gap:4px;font-size:11px;color:var(--mu);font-weight:600;text-transform:uppercase;letter-spacing:.03em}
+select,input[type=date]{background:var(--bg);color:var(--tx);border:1px solid var(--bd);border-radius:8px;padding:7px 8px;font-size:13px;width:100%;min-width:0}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px;align-items:center}
+.chips b{font-size:11px;color:var(--mu);text-transform:uppercase;margin-right:4px}
+.chip{border:1px solid var(--bd);background:var(--bg);color:var(--tx);border-radius:999px;padding:4px 11px;font-size:12px;cursor:pointer}
+.chip.on{background:var(--ac);border-color:var(--ac);color:#fff}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin-bottom:14px}
+.card{background:var(--sf);border:1px solid var(--bd);border-radius:12px;padding:14px;border-top:4px solid var(--k)}
+.card .l{font-size:11px;color:var(--mu);font-weight:700;text-transform:uppercase;letter-spacing:.04em}
+.card .v{font-size:26px;font-weight:700;margin:4px 0}.card .s{font-size:12px;color:var(--mu)}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:12px;margin-bottom:14px}
+.ch{background:var(--sf);border:1px solid var(--bd);border-radius:12px;padding:12px}
+.ch h3{font-size:13px;margin:0 0 8px}.ch div{position:relative;height:310px}
+.tw{overflow-x:auto;max-height:560px;overflow-y:auto}
+table{border-collapse:collapse;width:100%;font-size:12px;white-space:nowrap}
+th{position:sticky;top:0;background:var(--sf);text-align:left;padding:8px;border-bottom:2px solid var(--bd);cursor:pointer;font-size:11px;color:var(--mu)}
+td{padding:6px 8px;border-bottom:1px solid var(--bd)}td.n{text-align:right;font-variant-numeric:tabular-nums}
+tr:hover td{background:var(--bg)}
+.seg{display:inline-flex;border:1px solid var(--bd);border-radius:8px;overflow:hidden}
+.seg button{border:0;background:transparent;color:var(--tx);padding:6px 11px;cursor:pointer;font-size:12px}.seg button.on{background:var(--ac);color:#fff}
+.pg{display:flex;gap:8px;align-items:center;justify-content:flex-end;margin-top:8px;font-size:12px}
+#empty{text-align:center;padding:40px 16px}#empty h2{margin:0 0 6px}
+.hide{display:none!important}
+.mo{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:50;display:flex;align-items:center;justify-content:center;padding:calc(16px + env(safe-area-inset-top,0px)) 16px calc(16px + env(safe-area-inset-bottom,0px))}
+.mb{background:var(--sf);color:var(--tx);border:1px solid var(--bd);border-radius:12px;width:100%;max-width:1250px;max-height:100%;display:flex;flex-direction:column;padding:14px}
+[id$="_tbl"] tbody tr{cursor:pointer}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px}.tabs .chip{padding:8px 16px;font-size:13px;font-weight:600}
+.card .l{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+:root:root:root{--bg:#060a15;--sf:rgba(16,24,46,.72);--tx:#e9f1ff;--mu:#8aa0c8;--bd:rgba(120,150,255,.18);--c1:#22d3ee;--c2:#f472b6;--c3:#a3e635;--ac:#7c5cff;color-scheme:dark}
+@media(prefers-color-scheme:light){:root:root:root:not([data-theme="dark"]){--bg:#eef2fb;--sf:rgba(255,255,255,.82);--tx:#101a33;--mu:#5b6b8f;--bd:rgba(70,90,160,.2);--c1:#0891b2;--c2:#db2777;--c3:#65a30d;--ac:#5b3df5;color-scheme:light}}
+body{font-family:'Space Grotesk',system-ui,'Segoe UI',sans-serif;background:radial-gradient(1100px 560px at 8% -12%,rgba(124,92,255,.30),transparent 60%),radial-gradient(900px 480px at 100% 0,rgba(34,211,238,.20),transparent 55%),radial-gradient(700px 400px at 50% 110%,rgba(244,114,182,.14),transparent 60%),var(--bg);background-attachment:fixed}
+h1{font-size:28px;letter-spacing:-.03em;background:linear-gradient(90deg,#22d3ee,#a78bfa 55%,#f472b6);-webkit-background-clip:text;background-clip:text;color:transparent}
+.panel,.ch,.card{backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid var(--bd);border-radius:16px;box-shadow:0 14px 40px -20px rgba(0,0,0,.65),inset 0 1px 0 rgba(255,255,255,.06)}
+.card{position:relative;overflow:hidden;border-top:1px solid var(--bd)}
+.card::before{content:'';position:absolute;inset:0 0 auto 0;height:3px;background:linear-gradient(90deg,var(--k),transparent 85%)}
+.card::after{content:'';position:absolute;right:-46px;top:-46px;width:150px;height:150px;border-radius:50%;background:radial-gradient(circle,var(--k),transparent 70%);opacity:.3;pointer-events:none}
+.card .v{font-family:'JetBrains Mono',ui-monospace,monospace;font-size:27px;letter-spacing:-.04em;background:linear-gradient(90deg,var(--tx) 30%,var(--k));-webkit-background-clip:text;background-clip:text;color:transparent}
+.card .l{letter-spacing:.09em}
+.btn{background:linear-gradient(135deg,#7c5cff,#22d3ee);border-radius:10px;box-shadow:0 8px 26px -8px rgba(124,92,255,.8);transition:transform .15s}
+.btn:hover{transform:translateY(-1px)}
+.btn.alt{background:transparent;box-shadow:none;border:1px solid var(--bd);color:var(--tx)}
+.btn.alt:hover{border-color:var(--c1);box-shadow:0 0 18px -6px var(--c1)}
+.chip{transition:all .15s}.chip:hover{border-color:var(--c1)}
+.chip.on{background:linear-gradient(135deg,#7c5cff,#22d3ee);border-color:transparent;color:#fff;box-shadow:0 0 18px -2px rgba(34,211,238,.6)}
+.tabs .chip{border-radius:12px;padding:9px 18px;background:var(--sf)}
+.tabs .chip.on{box-shadow:0 8px 28px -8px rgba(124,92,255,.9)}
+select:focus,input:focus{outline:none;border-color:var(--c1)!important;box-shadow:0 0 0 3px rgba(34,211,238,.2)}
+.ch h3{display:flex;align-items:center;gap:8px;letter-spacing:.03em}
+.ch h3::before{content:'';width:8px;height:8px;border-radius:50%;background:var(--c1);box-shadow:0 0 12px var(--c1)}
+th{background:color-mix(in srgb,var(--bg) 86%,#7c5cff 14%);color:var(--c1);letter-spacing:.06em;text-transform:uppercase}
+td.n{font-family:'JetBrains Mono',ui-monospace,monospace;font-size:11.5px}
+tr:hover td{background:rgba(124,92,255,.14)}
+.seg{border-radius:10px}.seg button.on{background:linear-gradient(135deg,#7c5cff,#22d3ee)}
+.mb{background:color-mix(in srgb,var(--bg) 90%,#7c5cff 10%);backdrop-filter:none;border-radius:18px;box-shadow:0 30px 80px -20px rgba(0,0,0,.8),0 0 0 1px rgba(124,92,255,.35)}
+::-webkit-scrollbar{height:8px;width:8px}::-webkit-scrollbar-thumb{background:rgba(124,92,255,.5);border-radius:8px}
+:root:root:root{--bg:#050b1a;--c1:#2f7bff;--c2:#ff8a1f;--c3:#ffc83d;--ac:#2f6bff}
+@media(prefers-color-scheme:light){:root:root:root:not([data-theme="dark"]){--bg:#eef3fc;--c1:#1d5fe0;--c2:#ea6a00;--c3:#d99a00;--ac:#1d5fe0}}
+body{background:radial-gradient(1100px 560px at 8% -12%,rgba(47,123,255,.34),transparent 60%),radial-gradient(900px 480px at 100% 0,rgba(255,138,31,.20),transparent 55%),radial-gradient(700px 400px at 50% 110%,rgba(255,90,40,.12),transparent 60%),var(--bg);background-attachment:fixed}
+h1{background:linear-gradient(90deg,#3b8cff,#8ebcff 40%,#ffb020 75%,#ff7a1a);-webkit-background-clip:text;background-clip:text;color:transparent}
+.btn,.chip.on,.seg button.on{background:linear-gradient(135deg,#2f6bff,#ff7a1a)}
+.btn{box-shadow:0 8px 26px -8px rgba(47,107,255,.85)}
+.chip.on{box-shadow:0 0 18px -2px rgba(255,138,31,.55)}
+.tabs .chip.on{box-shadow:0 8px 28px -8px rgba(47,107,255,.9)}
+.ch h3::before{background:var(--c2);box-shadow:0 0 12px var(--c2)}
+th{background:color-mix(in srgb,var(--bg) 86%,#2f6bff 14%)}
+tr:hover td{background:rgba(47,123,255,.15)}
+.mb{background:color-mix(in srgb,var(--bg) 90%,#2f6bff 10%);box-shadow:0 30px 80px -20px rgba(0,0,0,.8),0 0 0 1px rgba(47,123,255,.4)}
+::-webkit-scrollbar-thumb{background:rgba(47,123,255,.55)}
+select:focus,input:focus{box-shadow:0 0 0 3px rgba(47,123,255,.28)}
+:root:root:root:root:root{--bg:#eef1f5;--sf:#ffffff;--tx:#1f2a3a;--mu:#5f6b7c;--bd:#dfe3ea;--c1:#2b3a4f;--c2:#9aa8bc;--c3:#f26d3d;--ac:#3a4a5f;color-scheme:light}
+body{font-family:Roboto,Arial,sans-serif;background:var(--bg);background-attachment:scroll;color:var(--tx)}
+body>.top{background:#3a4a5f;padding:16px 20px;border-radius:6px}
+body>.top h1{background:none;-webkit-background-clip:border-box;background-clip:border-box;color:#fff;font-size:24px;letter-spacing:0;font-weight:500}
+body>.top .sub{color:#c5cedb}
+body>.top .btn.alt{color:#fff;border-color:rgba(255,255,255,.4)}
+.btn{background:#f26d3d;box-shadow:none;border-radius:4px;font-weight:500}.btn:hover{transform:none;background:#e0602f}
+.btn.alt{background:transparent;box-shadow:none}
+.panel,.ch{background:#fff;backdrop-filter:none;-webkit-backdrop-filter:none;border:1px solid var(--bd);border-radius:6px;box-shadow:none}
+.cards .card{background:#3a4a5f;border:0;border-radius:6px;color:#fff;backdrop-filter:none;box-shadow:none}
+.cards .card::before{height:3px;background:#f26d3d}
+.cards .card::after{display:none}
+.card .l{color:#c5cedb;letter-spacing:.06em}
+.card .v{font-family:Roboto,Arial,sans-serif;font-weight:500;font-size:30px;letter-spacing:0;background:none;-webkit-background-clip:border-box;background-clip:border-box;color:#fff}
+.card .s{color:#aab6c6}
+.ch h3{font-size:13px;font-weight:700;color:#3a4a5f;letter-spacing:0}
+.ch h3::before{display:none}
+.chip{background:#fff;border:1px solid var(--bd);border-radius:4px;color:var(--tx);box-shadow:none}
+.chip:hover{border-color:#3a4a5f}
+.chip.on{background:#3a4a5f;border-color:#3a4a5f;color:#fff;box-shadow:none}
+.tabs .chip{border-radius:4px 4px 0 0;background:#fff;padding:9px 18px}
+.tabs .chip.on{background:#3a4a5f;box-shadow:inset 0 -3px 0 #f26d3d}
+.seg button.on{background:#3a4a5f}
+select,input[type=date]{background:#fff;border-radius:4px}
+select:focus,input:focus{box-shadow:0 0 0 2px rgba(58,74,95,.25)}
+th{background:#eef1f5;color:#3a4a5f}
+td.n{font-family:Roboto,Arial,sans-serif}
+tr:hover td{background:#f3f6fa}
+.mb{background:#fff;border-radius:8px;box-shadow:0 20px 60px -15px rgba(0,0,0,.45)}
+::-webkit-scrollbar-thumb{background:#aab6c6}
+:root:root:root:root:root{--tx:#0d1626;--mu:#2f3e55;--bd:#c5ced9}
+body{color:#0d1626}
+label.f{color:#22324a;font-weight:700;font-size:11.5px}
+.sub{color:#2f3e55;font-size:12.5px;font-weight:500}
+body>.top .sub{color:#f0f4fa;font-size:13px}
+body>.top h1{font-weight:700}
+body>.top .btn.alt{color:#fff;font-weight:500;border-color:rgba(255,255,255,.65)}
+.card .l{color:#ffb98f;font-weight:700;font-size:12px}
+.card .v{font-weight:700;font-size:31px}
+.card .s{color:#f0f4fa;font-size:12.5px}
+.card .s b{color:#fff}
+.chip{color:#0d1626;font-weight:500;font-size:13px;border-color:#b3bfce}
+.chip.on{color:#fff;font-weight:700}
+.tabs .chip{color:#14233a;font-weight:700}
+.tabs .chip.on{color:#fff}
+th{color:#14233a;font-weight:700;font-size:11.5px;border-bottom-color:#9fb0c4}
+td{color:#0d1626;font-size:12.5px;font-weight:500}
+.ch h3{color:#14233a;font-size:14px}
+select,input[type=date]{color:#0d1626;font-weight:500;border-color:#b3bfce}
+.btn.alt{color:#14233a;border-color:#8fa0b6}
+.pg{color:#14233a;font-weight:500}
+</style>
+</head>
+<body>
+<div class="top">
+  <div><h1>Análise de Frete</h1><div class="sub" id="meta">Carregue o arquivo DT_FRETE (.xls/.xlsx) – aba DT_FRETE. Os dados ficam só no seu navegador e não são gravados no HTML.</div></div>
+  <div><input type="file" id="file" accept=".xls,.xlsx,.xlsm" class="hide"><button class="btn alt hide" id="pdfBtn" onclick="genPDF()" style="margin-right:8px">Gerar relatório PDF</button><button class="btn alt" onclick="toggleSrc()" style="margin-right:8px">Fonte</button><button class="btn" id="updBtn" onclick="atualizar()" style="margin-right:8px">Atualizar</button><button class="btn alt" onclick="file.click()" title="Carregar uma planilha local (.xls/.xlsx)">Arquivo local</button></div>
+</div>
+
+<div id="srcPanel" class="panel hide"><div class="filters" style="grid-template-columns:1fr auto auto;align-items:end"><label class="f">Link direto da planilha (.xls, .xlsx ou .csv)<input type="text" id="srcUrl" placeholder="Cole aqui o link do arquivo (GitHub, Dropbox, seu servidor...)" style="background:#fff;border:1px solid #b3bfce;border-radius:4px;padding:8px;font-size:13px;color:#0d1626;width:100%"></label><button class="btn" onclick="saveSrc(true)">Salvar e atualizar</button><button class="btn alt" onclick="saveSrc(false)">Voltar ao padrão</button></div><div class="sub" id="srcInfo" style="margin-top:8px"></div></div>
+<div id="empty" class="panel"><h2>Nenhum arquivo carregado</h2><div class="sub">Clique em Atualizar para ler a planilha do GitHub (<a href="https://github.com/transporteexpedicaologisitacad-ui/Dt_Frete/blob/main/DT_FRETE.xls" target="_blank" rel="noopener" style="color:var(--c1)">abrir fonte</a>).</div></div>
+
+<div id="app" class="hide">
+  <div class="panel">
+    <div class="filters">
+      <label class="f">Filtrar período por
+        <select id="dtf"><option value="conf">DT_CONFIRMACAO</option><option value="apur">DT_APURACAO</option><option value="saida">DTSAIDAVEICULO</option></select></label>
+      <label class="f">Data inicial<input type="date" id="d1"></label>
+      <label class="f">Data final<input type="date" id="d2"></label>
+      <label class="f">Filial (CODFILIAL_CALCULO)<select id="s_filial"></select></label>
+      <label class="f">Tipo de veículo<select id="s_tv"></select></label>
+      <label class="f">Rota<select id="s_rota"></select></label>
+      <label class="f">Motorista<select id="s_mot"></select></label>
+      <label class="f">Tipo de cálculo<select id="s_calc"></select></label>
+      <label class="f">Reentrega<select id="s_reent"></select></label>
+    </div>
+    <div class="chips"><b>Status apuração</b><span id="chStatus"></span></div>
+    <div class="chips"><b>Meses</b><span id="chMes"></span><button class="chip" onclick="clearAll()" style="margin-left:auto">Limpar filtros</button></div>
+  </div>
+
+  <div class="tabs" id="tabs"><button class="chip on" data-t="geral">Visão geral</button><button class="chip" data-t="tv">Tipo de veículo</button><button class="chip" data-t="mot">Motorista</button><button class="chip" data-t="rota">Rota / Cidade · mapa de calor</button><button class="chip" data-t="cat">Frete × Categoria</button></div>
+<div id="t_geral"><div class="cards">
+    <div class="card" style="--k:var(--c1)"><div class="l">Mercadoria (VLTOTAL)</div><div class="v" id="cM">–</div><div class="s" id="cMs"></div></div>
+    <div class="card" style="--k:var(--c2)"><div class="l">Frete (VL_FRETE_PAGO)</div><div class="v" id="cF">–</div><div class="s" id="cFs"></div></div>
+    <div class="card" style="--k:var(--c3)"><div class="l">Custo (Frete ÷ Mercadoria)</div><div class="v" id="cC">–</div><div class="s" id="cCs"></div></div>
+    <div class="card" style="--k:var(--c3)"><div class="l">Porto a Porto · Ganho (filial 15)</div><div class="v" id="cP">Sem dados</div><div class="s" id="cPs"></div></div>
+  </div>
+
+  <div class="grid2">
+    <div class="ch"><h3>Mercadoria por mês</h3><div><canvas id="g1"></canvas></div></div>
+    <div class="ch"><h3>Frete por mês</h3><div><canvas id="g2"></canvas></div></div>
+    <div class="ch"><h3>Custo % por mês</h3><div><canvas id="g3"></canvas></div></div>
+    <div class="ch"><h3>Top 10 rotas por frete</h3><div><canvas id="g4"></canvas></div></div>
+  </div>
+
+  <div class="panel">
+    <div class="top" style="margin-bottom:8px">
+      <div class="seg"><button id="vF" class="on" onclick="setView('frete')">Por Nº Frete</button><button id="vC" onclick="setView('carga')">Por carga</button></div>
+      <div class="sub" id="tinfo"></div>
+    </div>
+    <div class="tw"><table><thead id="th"></thead><tbody id="tb"></tbody></table></div>
+    <div class="pg"><button class="btn alt" onclick="page(-1)">‹</button><span id="pgi"></span><button class="btn alt" onclick="page(1)">›</button></div>
+  </div>
+  <div class="sub">Regra: o frete é somado uma única vez por Nº Frete, usando o valor máximo de VL_FRETE_PAGO entre as cargas do mesmo frete (dentro do filtro atual). Custo % = Frete ÷ Mercadoria.</div></div><div id="t_tv" class="hide"></div><div id="t_mot" class="hide"></div><div id="t_rota" class="hide"></div><div id="t_cat" class="hide"></div>
+</div>
+
+<script>
+const $=id=>document.getElementById(id);
+const MES=['Jan','Fev','Mar','Abr','Mai','Jun','Jul','Ago','Set','Out','Nov','Dez'];
+const norm=s=>String(s).normalize('NFKD').replace(/[\u0300-\u036f]/g,'').toUpperCase().replace(/[^A-Z0-9]/g,'');
+const MAP={filial:'CODFILIAL_CALCULO',frete:'Nº FRETE',carga:'CARGA',mot:'NOME_MOTORISTA',ctv:'CODTIPOVEICULO',rota:'ROTA_DESCRICAO',saida:'DTSAIDAVEICULO',vl:'VLTOTAL',peso:'TOTPESO',vol:'TOTVOLUME',pago:'VL_FRETE_PAGO',status:'STATUS_APURACAO',calc:'TIPO_CALCULO_USADO',reent:'REENTREGA',apur:'DT_APURACAO',conf:'DT_CONFIRMACAO',tv:'NOME_TIPO_VEICULO'};
+const DATES=['saida','apur','conf'],NUMS=['vl','peso','vol','pago'];
+const COLS=[['filial','CODFILIAL_CALCULO'],['frete','Nº FRETE'],['carga','CARGA'],['mot','NOME_MOTORISTA'],['ctv','CODTIPOVEICULO'],['rota','ROTA_DESCRICAO'],['saida','DTSAIDAVEICULO'],['vl','VLTOTAL'],['peso','TOTPESO'],['vol','TOTVOLUME'],['pago','VL_FRETE_PAGO'],['status','STATUS_APURACAO'],['calc','TIPO_CALCULO_USADO'],['reent','REENTREGA'],['apur','DT_APURACAO'],['conf','DT_CONFIRMACAO'],['tv','NOME_TIPO_VEICULO']];
+let DATA=[],F={months:new Set(),status:new Set()},view='frete',pg=0,sortK=null,sortD=1,charts={},ROWS=[];
+const PS=100;
+const brl=v=>v.toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
+const num=(v,d=2)=>v.toLocaleString('pt-BR',{minimumFractionDigits:d,maximumFractionDigits:d});
+const ymd=d=>{if(typeof d==='string'){let m=/^(\d{2})\/(\d{2})\/(\d{4})/.exec(d);if(m)return m[3]+'-'+m[2]+'-'+m[1];m=/^(\d{4})-(\d{2})-(\d{2})/.exec(d);return m?m[0]:null}if(!(d instanceof Date)||isNaN(d))return null;d=new Date(d.getTime()+60000);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const brd=s=>s?s.split('-').reverse().join('/'):'';
+const mlab=k=>MES[+k.slice(5)-1]+'/'+k.slice(2,4);
+
+$('file').addEventListener('change',e=>{
+  const f=e.target.files[0];if(!f)return;
+  const rd=new FileReader();
+  rd.onload=ev=>{try{window._upd=null;load(ev.target.result,f.name)}catch(err){alert('Não foi possível ler o arquivo: '+err.message)}};
+  rd.readAsArrayBuffer(f);e.target.value='';
+});
+
+function load(buf,name){
+  const wb=XLSX.read(buf,{type:'array',cellDates:true});
+  const sn=wb.SheetNames.find(n=>norm(n)==='DTFRETE')||wb.SheetNames[0];
+  ingest(XLSX.utils.sheet_to_json(wb.Sheets[sn],{defval:null}),name+' · aba '+sn);}
+function ingest(raw,label){
+  if(!raw.length)throw new Error('aba vazia');
+  const hm={};Object.keys(raw[0]).forEach(h=>hm[norm(h)]=h);
+  if(!hm[norm(MAP.frete)]||!hm[norm(MAP.vl)])throw new Error('colunas não encontradas (confira a aba/gid)');
+  DATA=raw.map((o,i)=>{
+    const r={_i:i};
+    for(const k in MAP){let v=o[hm[norm(MAP[k])]];if(v===undefined)v=null;
+      if(NUMS.includes(k))v=Number(v)||0;
+      else if(DATES.includes(k)){r['_'+k]=ymd(v);v=r['_'+k]}
+      else if(v!==null)v=(typeof v==='number')?v:String(v).trim();
+      r[k]=v}
+    return r});
+  $('meta').textContent=label+' · '+DATA.length.toLocaleString('pt-BR')+' linhas'+(window._upd?' · atualizado em '+window._upd:'');
+  $('empty').classList.add('hide');$('app').classList.remove('hide');showPdfBtn();
+  setup();update();
+}
+
+function opts(id,key,label){
+  const vals=[...new Set(DATA.map(r=>r[key]).filter(v=>v!==null&&v!==''))].sort((a,b)=>String(a).localeCompare(String(b),'pt-BR',{numeric:true}));
+  $(id).innerHTML='<option value="">Todos – '+label+'</option>'+vals.map(v=>'<option>'+String(v).replace(/&/g,'&amp;').replace(/</g,'&lt;')+'</option>').join('');
+}
+function setup(){
+  F={months:new Set(),status:new Set()};
+  opts('s_filial','filial','filial');opts('s_tv','tv','tipo de veículo');opts('s_rota','rota','rota');opts('s_mot','mot','motorista');opts('s_calc','calc','cálculo');opts('s_reent','reent','reentrega');
+  const st=[...new Set(DATA.map(r=>r.status||'(vazio)'))].sort();
+  $('chStatus').innerHTML=st.map(s=>'<button class="chip" data-s="'+s+'">'+s+'</button>').join(' ');
+  $('chStatus').onclick=e=>{const s=e.target.dataset.s;if(!s)return;F.status.has(s)?F.status.delete(s):F.status.add(s);update()};
+  $('d1').value=$('d2').value='';pg=0;initDims();
+}
+['dtf','d1','d2','s_filial','s_tv','s_rota','s_mot','s_calc','s_reent'].forEach(id=>$(id).addEventListener('change',()=>{if(id==='dtf')F.months.clear();pg=0;update()}));
+function clearAll(){['d1','d2','s_filial','s_tv','s_rota','s_mot','s_calc','s_reent'].forEach(id=>$(id).value='');F.months.clear();F.status.clear();pg=0;update()}
+
+function baseRows(){
+  const f=$('dtf').value,a=$('d1').value,b=$('d2').value;
+  const sel={filial:$('s_filial').value,tv:$('s_tv').value,rota:$('s_rota').value,mot:$('s_mot').value,calc:$('s_calc').value,reent:$('s_reent').value};
+  return DATA.filter(r=>{
+    const d=r['_'+f];
+    if((a||b)&&!d)return false;if(a&&d<a)return false;if(b&&d>b)return false;
+    for(const k in sel)if(sel[k]&&String(r[k])!==sel[k])return false;
+    if(F.status.size&&!F.status.has(r.status||'(vazio)'))return false;
+    return true});
+}
+function agg(rows){
+  const mx=new Map();let m=0,p=0,v=0;
+  for(const r of rows){m+=r.vl;p+=r.peso;v+=r.vol;const k=r.frete??('_'+r._i);if(!mx.has(k)||r.pago>mx.get(k))mx.set(k,r.pago)}
+  let fr=0;mx.forEach(x=>fr+=x);
+  return{m,f:fr,c:m?fr/m*100:0,p,v,n:rows.length,nf:mx.size};
+}
+function update(){
+  const f=$('dtf').value,base=baseRows();
+  const byM={};base.forEach(r=>{const k=r['_'+f]?r['_'+f].slice(0,7):'sem';(byM[k]=byM[k]||[]).push(r)});
+  const keys=Object.keys(byM).filter(k=>k!=='sem').sort();
+  [...F.months].forEach(k=>{if(!keys.includes(k))F.months.delete(k)});
+  $('chMes').innerHTML=keys.map(k=>'<button class="chip'+(F.months.has(k)?' on':'')+'" data-m="'+k+'">'+mlab(k)+'</button>').join(' ');
+  $('chMes').onclick=e=>{const k=e.target.dataset.m;if(!k)return;toggleM(k)};
+  document.querySelectorAll('#chStatus .chip').forEach(c=>c.classList.toggle('on',F.status.has(c.dataset.s)));
+  ROWS=F.months.size?base.filter(r=>r['_'+f]&&F.months.has(r['_'+f].slice(0,7))):base;
+  const t=agg(ROWS);
+  $('cM').textContent=brl(t.m);$('cMs').textContent=num(t.p,0)+' kg · '+num(t.v,1)+' m³';
+  $('cF').textContent=brl(t.f);$('cFs').textContent=t.nf.toLocaleString('pt-BR')+' fretes · '+t.n.toLocaleString('pt-BR')+' cargas';
+  $('cC').textContent=num(t.c)+'%';$('cCs').textContent=t.nf?'Frete médio por frete: '+brl(t.f/t.nf):'';
+  const A=keys.map(k=>agg(byM[k]));
+  const cs=getComputedStyle(document.documentElement),col=n=>cs.getPropertyValue(n).trim();
+  const lab=keys.map(mlab),bg=keys.map(k=>F.months.size&&!F.months.has(k)?'#8a94a366':null);
+  bar('g1',lab,A.map(a=>a.m),col('--c1'),bg,v=>brl(v),keys,undefined,sh);
+  bar('g2',lab,A.map(a=>a.f),col('--c2'),bg,v=>brl(v),keys,undefined,sh);
+  bar('g3',lab,A.map(a=>+a.c.toFixed(2)),col('--c3'),bg,v=>num(v)+'%',keys);
+  const rm={};ROWS.forEach(r=>{(rm[r.rota||'(sem rota)']=rm[r.rota||'(sem rota)']||[]).push(r)});
+  const top=Object.entries(rm).map(([k,v])=>[k,agg(v).f]).sort((a,b)=>b[1]-a[1]).slice(0,10);
+  bar('g4',top.map(x=>x[0]),top.map(x=>x[1]),col('--c2'),null,v=>brl(v),null,'y',sh);
+  renderDims();renderPorto(t);
+  renderTable();
+}
+function toggleM(k){F.months.has(k)?F.months.delete(k):F.months.add(k);pg=0;update()}
+const sh=v=>num(v,2);Chart.defaults.font.size=12;Chart.defaults.font.weight='500';
+const LBL=o=>({id:'lbl',afterDatasetsDraw(ch){const ctx=ch.ctx,h=ch.options.indexAxis==='y';ctx.save();ctx.fillStyle=o.color;ctx.font='700 12px Roboto,Arial,sans-serif';ctx.textBaseline=h?'middle':'bottom';ctx.textAlign=h?'left':'center';ch.getDatasetMeta(0).data.forEach((b,i)=>{const t=o.fmt(ch.data.datasets[0].data[i]);if(h){ctx.fillText(t,b.x+5,b.y)}else{ctx.save();ctx.translate(b.x,b.y-5);ctx.rotate(-Math.PI/2);ctx.textAlign='left';ctx.textBaseline='middle';ctx.fillText(t,0,0);ctx.restore()}});ctx.restore()}});
+function bar(id,labels,data,color,bgs,fmt,keys,axis,lf){
+  const tc=getComputedStyle(document.documentElement).getPropertyValue('--mu').trim(),gc=getComputedStyle(document.documentElement).getPropertyValue('--bd').trim();
+  const cfg={plugins:[LBL({color:getComputedStyle(document.documentElement).getPropertyValue('--tx').trim(),fmt:lf||fmt})],type:'bar',data:{labels,datasets:[{data,backgroundColor:ctx=>{const a=ctx.chart.chartArea,sp=bgs&&bgs[ctx.dataIndex];if(sp)return sp;if(!a)return color;const g=ctx.chart.ctx.createLinearGradient(0,a.top,0,a.bottom);g.addColorStop(0,color);g.addColorStop(1,color);return g},borderRadius:0,barPercentage:.6}]},
+    options:{indexAxis:axis||'x',responsive:true,maintainAspectRatio:false,animation:false,layout:{padding:{top:axis==='y'?8:92,right:axis==='y'?115:8}},
+      onClick:(e,els)=>{if(keys&&els.length)toggleM(keys[els[0].index])},
+      plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>fmt(c.parsed[axis==='y'?'x':'y'])}}},
+      scales:{x:{ticks:{color:tc},grid:{color:gc}},y:{ticks:{color:tc},grid:{color:gc}}}}};
+  if(id==='g3'){cfg.type='line';const ds=cfg.data.datasets[0];ds.backgroundColor=color;ds.borderColor=color;ds.borderWidth=2.5;ds.pointRadius=4;ds.pointBackgroundColor=color;ds.tension=0;ds.fill=false;delete ds.barPercentage;cfg.options.scales.y.beginAtZero=true}
+  const old=Chart.getChart($(id));if(old)old.destroy();
+  charts[id]=new Chart($(id),cfg);
+}
+
+const DIMS={tv:{pl:'tipos de veículo',key:r=>r.tv||'(sem tipo)',top:8,heat:'0'},mot:{pl:'motoristas',key:r=>r.mot||'(sem motorista)',top:8,heat:'0'},rota:{pl:'rotas',key:r=>r.rota||'(sem rota)',top:6,heat:'1',grp:true}};
+const MET=[['f','Frete'],['m','Mercadoria'],['c','Custo %'],['nf','Nº de fretes'],['n','Nº de cargas'],['p','Peso (kg)']];
+const DS={};let dimBuilt=false;
+const eh=s=>String(s??'').replace(/&/g,'&amp;').replace(/</g,'&lt;');
+const fv=(v,m)=>m==='c'?num(v)+'%':(m==='f'||m==='m'||m==='p')?num(v,2):v.toLocaleString('pt-BR');
+function initDims(){
+  if(dimBuilt)return;dimBuilt=true;
+  for(const p in DIMS){const D=DIMS[p];DS[p]={k:'tot',d:-1};
+    $('t_'+p).innerHTML='<div class="cards" id="'+p+'_cards"></div><div class="panel"><div class="top" style="margin-bottom:8px"><div class="filters" style="grid-template-columns:repeat(auto-fit,minmax(150px,210px))"><label class="f">Métrica da tabela<select id="'+p+'_met">'+MET.map(m=>'<option value="'+m[0]+'">'+m[1]+'</option>').join('')+'</select></label>'+(D.grp?'<label class="f">Agrupar por<select id="'+p+'_grp"><option value="rota">Rota</option><option value="cid">Cidade</option></select></label>':'')+'<label class="f">Mapa de calor<select id="'+p+'_heat"><option value="1">Ligado</option><option value="0">Desligado</option></select></label></div><div class="sub" id="'+p+'_info"></div></div><div class="tw"><table id="'+p+'_tbl"></table></div></div>';
+    $(p+'_heat').value=D.heat;
+    [p+'_met',p+'_heat',p+'_grp'].forEach(id=>{const e=$(id);if(e)e.addEventListener('change',()=>renderDim(p))});
+    $(p+'_tbl').addEventListener('click',e=>{const tr=e.target.closest('tbody tr[data-i]');if(tr){const td=e.target.closest('td[data-m]');openDrill(p,+tr.dataset.i,td?+td.dataset.m:null);return}const th=e.target.closest('th');if(!th)return;const k=th.dataset.k,s=DS[p];s.d=s.k===k?-s.d:(k==='k'?1:-1);s.k=k;renderDim(p)});
+  }
+  $('tabs').addEventListener('click',e=>{const t=e.target.dataset.t;if(t)showTab(t)});
+}
+function showTab(t){['geral','tv','mot','rota','cat'].forEach(x=>$('t_'+x).classList.toggle('hide',x!==t));document.querySelectorAll('#tabs .chip').forEach(b=>b.classList.toggle('on',b.dataset.t===t));if(t==='geral')Object.values(charts).forEach(c=>c.resize())}
+function renderDims(){if(dimBuilt){for(const p in DIMS)renderDim(p);renderCat()}}
+function renderDim(p){
+  const D=DIMS[p],f=$('dtf').value,met=$(p+'_met').value,s=DS[p],heat=$(p+'_heat').value==='1';
+  const keyf=(D.grp&&$(p+'_grp').value==='cid')?(r=>(r.rota||'(sem rota)').split(/\s+-\s+/)[0].trim().toUpperCase()):D.key;
+  const mset=new Set();ROWS.forEach(r=>{const d=r['_'+f];if(d)mset.add(d.slice(0,7))});
+  const ms=[...mset].sort(),G=new Map();
+  ROWS.forEach(r=>{const k=keyf(r);let g=G.get(k);if(!g){g={k,rs:[],mr:{}};G.set(k,g)}g.rs.push(r);const d=r['_'+f];if(d){const m=d.slice(0,7);(g.mr[m]=g.mr[m]||[]).push(r)}});
+  const L=[...G.values()].map(g=>({k:g.k,rs:g.rs,mr:g.mr,t:agg(g.rs),mm:ms.map(m=>g.mr[m]?agg(g.mr[m]):null)}));
+  const T=agg(ROWS);DS[p].L=L;DS[p].ms=ms;
+  const sv=x=>{const k=s.k;if(k==='k')return x.k;if(k==='tot')return x.t[met];if(k[0]==='m'){const a=x.mm[+k.slice(1)];return a?a[met]:-1}return x.t[k.slice(2)]};
+  L.sort((a,b)=>{const x=sv(a),y=sv(b);return (typeof x==='string'?x.localeCompare(y,'pt-BR'):x-y)*s.d});
+  const top=[...L].sort((a,b)=>b.t.f-a.t.f).slice(0,D.top);
+  $(p+'_cards').innerHTML='<div class="card" style="--k:var(--c1)"><div class="l">Total de '+D.pl+'</div><div class="v">'+L.length.toLocaleString('pt-BR')+'</div><div class="s">Frete '+brl(T.f)+' · Custo '+num(T.c)+'%<br><b>Frete médio '+brl(T.nf?T.f/T.nf:0)+'</b></div></div>'+top.map((x,i)=>'<div class="card" style="--k:var(--c'+(i%3+1)+')"><div class="l" title="'+eh(x.k)+'">'+eh(x.k)+'</div><div class="v">'+brl(x.t.f)+'</div><div class="s">Mercadoria '+brl(x.t.m)+' · Custo '+num(x.t.c)+'%<br>'+x.t.nf.toLocaleString('pt-BR')+' fretes · '+x.t.n.toLocaleString('pt-BR')+' cargas<br><b>Frete médio '+brl(x.t.nf?x.t.f/x.t.nf:0)+'</b></div></div>').join('');
+  let mx=-Infinity,mn=Infinity;L.forEach(x=>x.mm.forEach(a=>{if(a){const v=a[met];if(v>mx)mx=v;if(v<mn)mn=v}}));
+  const cell=a=>{if(!a)return '<td class="n">–</td>';const v=a[met];let st='';if(heat&&mx>mn){const al=Math.max(0,(v-mn)/(mx-mn))*.85;st=' style="background:rgba(255,122,26,'+al.toFixed(2)+');'+(al>.5?'color:#fff;font-weight:600':'')+'"'}return '<td class="n"'+st+'>'+fv(v,met)+'</td>'};
+  const h=(k,n)=>'<th data-k="'+k+'">'+n+(s.k===k?(s.d>0?' ▲':' ▼'):'')+'</th>';
+  const ex=t=>'<td class="n">'+fv(t.m,'m')+'</td><td class="n">'+fv(t.f,'f')+'</td><td class="n">'+fv(t.c,'c')+'</td><td class="n">'+t.nf.toLocaleString('pt-BR')+'</td><td class="n">'+t.n.toLocaleString('pt-BR')+'</td>';
+  const head='<thead><tr>'+h('k',D.pl.replace(/^./,c=>c.toUpperCase()))+ms.map((m,i)=>h('m'+i,mlab(m))).join('')+h('tot','Total ('+MET.find(m=>m[0]===met)[1]+')')+h('x:m','Mercadoria')+h('x:f','Frete')+h('x:c','Custo %')+h('x:nf','Fretes')+h('x:n','Cargas')+'</tr></thead>';
+  const tot=ms.map(m=>agg(ROWS.filter(r=>r['_'+f]&&r['_'+f].slice(0,7)===m)));
+  const body=L.slice(0,300).map((x,i)=>'<tr data-i="'+i+'"><td>'+eh(x.k)+'</td>'+x.mm.map((a,j)=>cell(a).replace('<td ','<td data-m="'+j+'" ')).join('')+'<td class="n"><b>'+fv(x.t[met],met)+'</b></td>'+ex(x.t)+'</tr>').join('');
+  const foot='<tr style="font-weight:700"><td>Total geral</td>'+tot.map(a=>'<td class="n">'+fv(a[met],met)+'</td>').join('')+'<td class="n">'+fv(T[met],met)+'</td>'+ex(T)+'</tr>';
+  $(p+'_tbl').innerHTML=head+'<tbody>'+body+foot+'</tbody>';
+  $(p+'_info').textContent=L.length.toLocaleString('pt-BR')+' '+D.pl+(L.length>300?' (exibindo as 300 primeiras)':'')+' · clique nos títulos para ordenar';
+}
+let drill={rs:[],t:'',mode:'frete'};
+function ensureModal(){
+  if($('mo'))return;
+  const d=document.createElement('div');d.id='mo';d.className='mo hide';
+  d.innerHTML='<div class="mb"><div class="top" style="margin-bottom:8px"><div><h2 id="mo_t" style="margin:0;font-size:16px"></h2><div class="sub" id="mo_s"></div></div><div style="display:flex;gap:8px;align-items:center"><div class="seg"><button id="mo_f" class="on">Por Nº Frete</button><button id="mo_c">Por carga</button></div><button class="btn alt" id="mo_x">Fechar ✕</button></div></div><div class="tw" style="flex:1"><table id="mo_tbl"></table></div></div>';
+  document.body.appendChild(d);
+  const close=()=>d.classList.add('hide');
+  $('mo_x').onclick=close;d.addEventListener('click',e=>{if(e.target===d)close()});
+  document.addEventListener('keydown',e=>{if(e.key==='Escape')close()});
+  $('mo_f').onclick=()=>{drill.mode='frete';renderDrill()};$('mo_c').onclick=()=>{drill.mode='carga';renderDrill()};
+}
+function openDrill(p,i,mi){
+  ensureModal();
+  const x=DS[p].L[i];let rs=x.rs,t=x.k;
+  if(mi!=null){const m=DS[p].ms[mi];rs=x.mr[m]||[];t+=' · '+mlab(m)}
+  drill={rs,t,mode:'frete'};renderDrill();$('mo').classList.remove('hide');
+}
+function renderDrill(){
+  const rs=drill.rs,a=agg(rs);
+  $('mo_t').textContent=drill.t;
+  $('mo_s').textContent='Mercadoria '+brl(a.m)+' · Frete '+brl(a.f)+' · Custo '+num(a.c)+'% · '+a.nf.toLocaleString('pt-BR')+' fretes · '+a.n.toLocaleString('pt-BR')+' cargas';
+  $('mo_f').classList.toggle('on',drill.mode==='frete');$('mo_c').classList.toggle('on',drill.mode==='carga');
+  let d;
+  if(drill.mode==='carga')d=rs;
+  else{const g=new Map();
+    rs.forEach(r=>{const k=r.frete??('_'+r._i);if(!g.has(k))g.set(k,{...r,vl:0,peso:0,vol:0,pago:0,_ro:new Set(),_ca:new Set()});const o=g.get(k);o.vl+=r.vl;o.peso+=r.peso;o.vol+=r.vol;if(r.pago>o.pago)o.pago=r.pago;o._ro.add(r.rota);o._ca.add(r.carga)});
+    d=[...g.values()].map(o=>({...o,rota:o._ro.size>1?o.rota+' (+'+(o._ro.size-1)+')':o.rota,carga:o._ca.size>1?o._ca.size+' cargas':[...o._ca][0]}))}
+  const head='<thead><tr>'+COLS.map(([k,n])=>'<th>'+n+'</th>').join('')+'</tr></thead>';
+  const body=d.slice(0,1000).map(r=>'<tr>'+COLS.map(([k])=>{const v=r[k];
+    if(isDate(k))return '<td>'+brd(v)+'</td>';
+    if(k==='vl'||k==='pago')return '<td class="n">'+brl(v)+'</td>';
+    if(k==='peso')return '<td class="n">'+num(v)+'</td>';
+    if(k==='vol')return '<td class="n">'+num(v,4)+'</td>';
+    return '<td>'+eh(v)+'</td>'}).join('')+'</tr>').join('');
+  $('mo_tbl').innerHTML=head+'<tbody>'+body+'</tbody>';
+  if(d.length>1000)$('mo_s').textContent+=' · exibindo 1.000 de '+d.length.toLocaleString('pt-BR');
+}
+function showPdfBtn(){$('pdfBtn').classList.remove('hide')}
+const PC={b:[43,58,79],o:[154,168,188],g:[242,109,61],d:[58,74,95]};
+const fm=v=>'R$ '+num(v,2);
+function pBanner(doc,t,sub){doc.setFillColor(...PC.d);doc.rect(0,0,297,18,'F');doc.setTextColor(255);doc.setFont('helvetica','bold');doc.setFontSize(14);doc.text(t,12,11.5);doc.setFont('helvetica','normal');doc.setFontSize(8);doc.text(sub,285,11.5,{align:'right'});doc.setTextColor(0)}
+function vbar(doc,x,y,w,h,title,labels,vals,fmt,col){
+  doc.setFont('helvetica','bold');doc.setFontSize(8.5);doc.setTextColor(30);doc.text(title,x,y+3);
+  const ph=h-28,yb=y+h-6,mx=Math.max(...vals,1e-9),sl=w/Math.max(vals.length,1);
+  doc.setDrawColor(200);doc.line(x,yb,x+w,yb);
+  vals.forEach((v,i)=>{const bh=Math.max(0,v/mx*ph),cx=x+i*sl+sl/2,bw=Math.min(sl*.7,9);
+    doc.setFillColor(...col);doc.rect(cx-bw/2,yb-bh,bw,bh,'F');
+    doc.setFont('helvetica','normal');doc.setFontSize(6);doc.setTextColor(40);doc.text(fmt(v),cx+1.1,yb-bh-1,{angle:90});
+    doc.setFontSize(5.5);doc.setTextColor(90);doc.text(labels[i],cx,yb+3.5,{align:'center'})});
+  doc.setTextColor(0)
+}
+function hbar(doc,x,y,w,title,items,col){
+  doc.setFont('helvetica','bold');doc.setFontSize(8.5);doc.setTextColor(30);doc.text(title,x,y+3);
+  const mx=Math.max(...items.map(i=>i.v),1e-9),bw=w-58,rh=7.4;
+  items.forEach((it,i)=>{const yy=y+9+i*rh,l=doc.splitTextToSize(String(it.k),36)[0],len=Math.max(0.5,it.v/mx*bw);
+    doc.setFont('helvetica','normal');doc.setFontSize(6.5);doc.setTextColor(50);doc.text(l,x,yy+3.6);
+    doc.setFillColor(...col);doc.rect(x+38,yy,len,5,'F');doc.text(sh(it.v),x+38+len+1.5,yy+3.6)});
+  doc.setTextColor(0)
+}
+function pdfDim(doc,title,sub,list,T,first){
+  doc.addPage();pBanner(doc,title,sub);
+  const top=list.slice(0,20);
+  doc.autoTable({startY:24,margin:{left:12},tableWidth:172,head:[[first,'Fretes','Cargas','Mercadoria','Frete','Custo %']],
+    body:top.map(x=>[x.k,x.t.nf.toLocaleString('pt-BR'),x.t.n.toLocaleString('pt-BR'),fm(x.t.m),fm(x.t.f),num(x.t.c)+'%']),
+    foot:[['Total geral',T.nf.toLocaleString('pt-BR'),T.n.toLocaleString('pt-BR'),fm(T.m),fm(T.f),num(T.c)+'%']],
+    styles:{fontSize:7.5,cellPadding:1.5},headStyles:{fillColor:PC.d},footStyles:{fillColor:[235,238,242],textColor:20,fontStyle:'bold'},
+    columnStyles:{1:{halign:'right'},2:{halign:'right'},3:{halign:'right'},4:{halign:'right'},5:{halign:'right'}},
+    didParseCell:h=>{if(h.section==='body'&&h.column.index===5){const v=top[h.row.index].t.c;if(v>T.c*1.2)h.cell.styles.textColor=[200,30,30];else if(v<T.c*.8)h.cell.styles.textColor=[22,130,60]}}});
+  doc.setFontSize(6.5);doc.setTextColor(120);doc.text('Top '+top.length+' de '+list.length+' · ordenado por frete · custo % em vermelho/verde: 20% acima/abaixo da média geral',12,doc.lastAutoTable.finalY+4);doc.setTextColor(0);
+  hbar(doc,192,24,93,'Frete – Top 10',list.slice(0,10).map(x=>({k:x.k,v:x.t.f})),PC.o);
+}
+async function genPDF(){
+  const btn=$('pdfBtn');
+  try{
+    let dl=null;try{if(typeof claude!=='undefined'&&claude.use)dl=await claude.use('downloads')}catch(e){}
+    btn.disabled=true;btn.textContent='Gerando…';
+    await new Promise(r=>setTimeout(r,30));
+    const doc=new window.jspdf.jsPDF({orientation:'landscape',unit:'mm',format:'a4'});
+    const f=$('dtf').value,fld=$('dtf').selectedOptions[0].text,T=agg(ROWS);
+    const parts=['Período ('+fld+'): '+($('d1').value?brd($('d1').value):'início')+' a '+($('d2').value?brd($('d2').value):'fim')];
+    if(F.months.size)parts.push('Meses: '+[...F.months].sort().map(mlab).join(', '));
+    if(F.status.size)parts.push('Status: '+[...F.status].join(', '));
+    [['s_filial','Filial'],['s_tv','Tipo'],['s_rota','Rota'],['s_mot','Motorista'],['s_calc','Cálculo'],['s_reent','Reentrega']].forEach(([id,n])=>{if($(id).value)parts.push(n+': '+$(id).value)});
+    const per=parts[0].replace('Período ','');
+    // Página 1 – custo geral
+    pBanner(doc,'Relatório Executivo de Frete – Custo Geral',per);
+    doc.setFontSize(7.5);doc.setTextColor(100);doc.text(doc.splitTextToSize('Filtros: '+parts.join(' | '),273),12,23);doc.setTextColor(0);
+    const kp=[['Mercadoria',fm(T.m),PC.b],['Frete',fm(T.f),PC.o],['Custo (Frete ÷ Mercadoria)',num(T.c)+'%',PC.g],['Fretes',T.nf.toLocaleString('pt-BR'),PC.d],['Cargas',T.n.toLocaleString('pt-BR'),PC.d]];
+    const kw=(273-16)/5;
+    kp.forEach((k,i)=>{const x=12+i*(kw+4);doc.setDrawColor(210);doc.setFillColor(250,251,252);doc.roundedRect(x,30,kw,20,2,2,'FD');doc.setFillColor(...k[2]);doc.rect(x,30,kw,1.8,'F');doc.setFont('helvetica','normal');doc.setFontSize(7);doc.setTextColor(100);doc.text(k[0].toUpperCase(),x+3,37);doc.setFont('helvetica','bold');doc.setFontSize(13);doc.setTextColor(20);doc.text(k[1],x+3,46)});
+    const mm={};ROWS.forEach(r=>{const d=r['_'+f];if(d){const m=d.slice(0,7);(mm[m]=mm[m]||[]).push(r)}});
+    const ks=Object.keys(mm).sort(),A=ks.map(k=>agg(mm[k])),lb=ks.map(mlab),cw=(273-12)/3;
+    vbar(doc,12,55,cw,58,'Mercadoria por mês',lb,A.map(a=>a.m),sh,PC.b);
+    vbar(doc,12+cw+6,55,cw,58,'Frete por mês',lb,A.map(a=>a.f),sh,PC.o);
+    vbar(doc,12+2*(cw+6),55,cw,58,'Custo % por mês',lb,A.map(a=>+a.c.toFixed(2)),v=>num(v)+'%',PC.g);
+    doc.autoTable({startY:118,margin:{left:12,right:12},head:[['Mês','Mercadoria','Frete','Custo %','Fretes','Cargas']],
+      body:ks.map((k,i)=>[lb[i],fm(A[i].m),fm(A[i].f),num(A[i].c)+'%',A[i].nf.toLocaleString('pt-BR'),A[i].n.toLocaleString('pt-BR')]),
+      foot:[['Total',fm(T.m),fm(T.f),num(T.c)+'%',T.nf.toLocaleString('pt-BR'),T.n.toLocaleString('pt-BR')]],
+      styles:{fontSize:7,cellPadding:1.1},headStyles:{fillColor:PC.d},footStyles:{fillColor:[235,238,242],textColor:20,fontStyle:'bold'},
+      columnStyles:{1:{halign:'right'},2:{halign:'right'},3:{halign:'right'},4:{halign:'right'},5:{halign:'right'}}});
+    const grp=kf=>{const m=new Map();ROWS.forEach(r=>{const k=kf(r);if(!m.has(k))m.set(k,[]);m.get(k).push(r)});return [...m].map(([k,rs])=>({k,t:agg(rs)})).sort((a,b)=>b.t.f-a.t.f)};
+    pdfDim(doc,'Visão por Tipo de Veículo',per,grp(r=>r.tv||'(sem tipo)'),T,'Tipo de veículo');
+    pdfDim(doc,'Visão por Região (cidade)',per,grp(r=>(r.rota||'(sem rota)').split(/\s+-\s+/)[0].trim().toUpperCase()),T,'Região');
+    pdfDim(doc,'Visão por Motorista',per,grp(r=>r.mot||'(sem motorista)'),T,'Motorista');
+    const n=doc.getNumberOfPages(),now=new Date().toLocaleString('pt-BR');
+    for(let i=1;i<=n;i++){doc.setPage(i);doc.setFont('helvetica','normal');doc.setFontSize(7);doc.setTextColor(130);doc.text('Gerado em '+now+' · Página '+i+' de '+n,285,204,{align:'right'})}
+    const buf=doc.output('arraybuffer'),fn='relatorio_frete_diretoria.pdf';
+    if(dl){await dl.save({filename:fn,data:buf})}
+    else{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([buf],{type:'application/pdf'}));a.download=fn;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000)}
+  }catch(e){if(!e||e.code!=='declined')alert('Não foi possível gerar o PDF: '+((e&&e.message)||e))}
+  finally{btn.disabled=false;btn.textContent='Gerar relatório PDF'}
+}
+const SHEET_URL='https://docs.google.com/spreadsheets/d/1Nw9l_KiAhfJDCNpr3EILbwlNsx8zIeRr/edit?rtpof=true&gid=1539142525#gid=1539142525';
+const SHEET_ID='1Nw9l_KiAhfJDCNpr3EILbwlNsx8zIeRr',SHEET_GID='1539142525';
+function gdate(s){const m=/^Date\((\d+),(\d+),(\d+)(?:,(\d+),(\d+),(\d+))?/.exec(s);return m?new Date(+m[1],+m[2],+m[3],+(m[4]||0),+(m[5]||0),+(m[6]||0)):null}
+function gviz(txt){
+  const j=JSON.parse(txt.slice(txt.indexOf('(')+1,txt.lastIndexOf(')')));
+  if(j.status==='error')throw new Error((j.errors&&j.errors[0]&&j.errors[0].detailed_message)||'erro do Google');
+  const cols=j.table.cols.map((c,i)=>c.label||c.id||('C'+i));
+  return j.table.rows.map(r=>{const o={};cols.forEach((n,i)=>{const c=r.c[i];let v=c?c.v:null;if(typeof v==='string'&&v.indexOf('Date(')===0)v=gdate(v);o[n]=v});return o});
+}
+function gvizJsonp(base){return new Promise((res,rej)=>{
+  const cb='gv'+Date.now(),s=document.createElement('script');let t;
+  const done=()=>{clearTimeout(t);delete window[cb];s.remove()};
+  window[cb]=j=>{done();res('x('+JSON.stringify(j)+')')};
+  s.onerror=()=>{done();rej(new Error('o Google não devolveu dados (a planilha não é pública ou é um arquivo .xlsx no Drive: abra no Sheets e use Arquivo > Salvar como Google Planilhas, compartilhe como "Qualquer pessoa com o link" e troque o ID no código)'))};
+  t=setTimeout(()=>{done();rej(new Error('tempo esgotado'))},30000);
+  s.src=base+'/gviz/tq?tqx=out:json;responseHandler:'+cb+'&headers=1&gid='+SHEET_GID+'&_='+Date.now();
+  document.head.appendChild(s);
+})}
+async function atualizar(auto){if(getSrc())return atualizarUrl(auto);return atualizarGoogle(auto)}
+async function atualizarGoogle(auto){
+  const b=$('updBtn');b.disabled=true;b.textContent='Atualizando…';$('meta').textContent='Lendo o Google Planilhas…';
+  const base='https://docs.google.com/spreadsheets/d/'+SHEET_ID,bust='&_='+Date.now(),errs=[];let ok=false;
+  const now=()=>new Date().toLocaleString('pt-BR');
+  try{const raw=gviz(await gvizJsonp(base));window._upd=now();ingest(raw,'Google Planilhas');ok=true}catch(e){errs.push('gviz: '+e.message)}
+  if(!ok){try{const r=await fetch(base+'/export?format=xlsx&gid='+SHEET_GID+bust);if(!r.ok)throw new Error('HTTP '+r.status);const buf=await r.arrayBuffer();window._upd=now();load(buf,'Google Planilhas');ok=true}catch(e){errs.push('xlsx: '+e.message)}}
+  if(!ok){const msg='Não foi possível ler o Google Planilhas. Confira se o compartilhamento está como "Qualquer pessoa com o link" e se a página está aberta a partir do arquivo HTML (não dentro do chat). Você pode usar "Arquivo local". Detalhe: '+errs.join(' | ');$('meta').textContent=msg;if(!auto)alert(msg)}
+  b.disabled=false;b.textContent='Atualizar';
+}
+window.addEventListener('load',()=>atualizar(true));
+function renderCat(){
+  const el=$('t_cat');
+  if(!el.dataset.b){el.dataset.b=1;DS.cat={k:'f',d:-1};
+    el.innerHTML='<div class="panel"><div class="top" style="margin-bottom:8px"><div class="sub">Frete pago por tipo de cálculo e tipo de veículo · clique nos títulos para ordenar · clique na linha para ver as cargas</div><div class="sub" id="cat_info"></div></div><div class="tw"><table id="cat_tbl"></table></div></div>';
+    $('cat_tbl').addEventListener('click',e=>{const tr=e.target.closest('tbody tr[data-i]');if(tr){openDrill('cat',+tr.dataset.i,null);return}const th=e.target.closest('th');if(!th)return;const k=th.dataset.k,s=DS.cat;s.d=s.k===k?-s.d:((k==='calc'||k==='tv')?1:-1);s.k=k;renderCat()})}
+  const s=DS.cat,G=new Map();
+  ROWS.forEach(r=>{const c=r.calc||'(sem tipo de cálculo)',v=r.tv||'(sem tipo de veículo)',k=c+'\u0001'+v;let g=G.get(k);if(!g){g={calc:c,tv:v,k:c+' · '+v,rs:[],mr:{}};G.set(k,g)}g.rs.push(r)});
+  const L=[...G.values()].map(g=>{const t=agg(g.rs);return {...g,m:t.m,f:t.f,fm:t.nf?t.f/t.nf:0,c:t.c,nf:t.nf}});
+  const T=agg(ROWS);
+  L.sort((a,b)=>{const x=a[s.k],y=b[s.k];return (typeof x==='string'?x.localeCompare(y,'pt-BR'):x-y)*s.d});
+  s.L=L;s.ms=[];
+  const h=(k,n)=>'<th data-k="'+k+'">'+n+(s.k===k?(s.d>0?' ▲':' ▼'):'')+'</th>';
+  const head='<thead><tr>'+h('calc','Tipo de cálculo')+h('tv','Tipo de veículo')+h('m','Mercadoria')+h('f','Frete pago')+h('fm','Frete médio')+h('c','Custo')+h('nf','Fretes')+'</tr></thead>';
+  const row=(a,b,m,f,fmv,c,n,attr)=>'<tr'+attr+'><td>'+eh(a)+'</td><td>'+eh(b)+'</td><td class="n">'+brl(m)+'</td><td class="n">'+brl(f)+'</td><td class="n">'+brl(fmv)+'</td><td class="n">'+num(c)+'%</td><td class="n">'+n.toLocaleString('pt-BR')+'</td></tr>';
+  const body=L.slice(0,500).map((x,i)=>row(x.calc,x.tv,x.m,x.f,x.fm,x.c,x.nf,' data-i="'+i+'"')).join('');
+  const foot=row('Total geral','',T.m,T.f,T.nf?T.f/T.nf:0,T.c,T.nf,' style="font-weight:700"');
+  $('cat_tbl').innerHTML=head+'<tbody>'+body+foot+'</tbody>';
+  $('cat_info').textContent=L.length.toLocaleString('pt-BR')+' combinações';
+}
+const DEFAULT_SRC='https://github.com/transporteexpedicaologisitacad-ui/Dt_Frete/blob/main/DT_FRETE.xls';
+function getSrc(){try{return localStorage.getItem('frete_src')||DEFAULT_SRC}catch(e){return DEFAULT_SRC}}
+function normUrl(u){u=u.trim();
+  let m=/^https?:\/\/(?:www\.)?dropbox\.com\/(.*)$/.exec(u);if(m)return 'https://dl.dropboxusercontent.com/'+m[1].replace(/([?&])dl=0/,'$1dl=1');
+  m=/^https?:\/\/github\.com\/([^/]+)\/([^/]+)\/blob\/(.*)$/.exec(u);if(m)return 'https://raw.githubusercontent.com/'+m[1]+'/'+m[2]+'/'+m[3].split('?')[0];
+  return u}
+function toggleSrc(){const p=$('srcPanel');p.classList.toggle('hide');$('srcUrl').value=getSrc();$('srcInfo').textContent=getSrc()?'Fonte atual: link próprio. GitHub e Dropbox são convertidos automaticamente.':'Fonte atual: Google Planilhas (padrão). Cole um link direto para usar outro servidor.'}
+function saveSrc(use){try{if(use&&$('srcUrl').value.trim())localStorage.setItem('frete_src',$('srcUrl').value.trim());else localStorage.removeItem('frete_src')}catch(e){alert('Não foi possível gravar o link neste navegador. Cole o link na constante DEFAULT_SRC do código.')}
+  $('srcPanel').classList.add('hide');atualizar()}
+async function atualizarUrl(auto){
+  const b=$('updBtn');b.disabled=true;b.textContent='Atualizando…';$('meta').textContent='Lendo a planilha do link…';
+  const url=normUrl(getSrc());
+  try{
+    const r=await fetch(url,{cache:'no-store'});if(!r.ok)throw new Error('HTTP '+r.status);
+    const now=new Date().toLocaleString('pt-BR');
+    if(/\.csv(\?|#|$)/i.test(url)){const wb=XLSX.read(await r.text(),{type:'string',cellDates:true});const raw=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{defval:null});window._upd=now;ingest(raw,'Link próprio (CSV)')}
+    else{const buf=await r.arrayBuffer();window._upd=now;load(buf,'Link próprio')}
+  }catch(e){const msg='Não foi possível ler o link. O servidor precisa ser um link direto de download e permitir acesso de outros sites (CORS). Detalhe: '+e.message;$('meta').textContent=msg;if(!auto)alert(msg)}
+  b.disabled=false;b.textContent='Atualizar';
+}
+const PORTO_TON=650;
+function renderPorto(t){
+  const fv=$('s_filial').value,on=fv!==''&&Number(fv)===15,el=$('cP'),s=$('cPs');
+  if(!on){el.textContent='Sem dados';el.style.color='';s.textContent='Filtre a filial de cálculo 15 para ver o ganho.';return}
+  const rec=t.p/1000*PORTO_TON,g=rec-t.f;
+  el.textContent=brl(g);el.style.color=g<0?'#ff8a8a':'#7dffb0';
+  s.innerHTML='Peso expedido '+num(t.p,2)+' kg · R$ '+PORTO_TON+' por tonelada<br>Receita '+brl(rec)+' − Frete pago '+brl(t.f);
+}
+function setView(v){view=v;pg=0;sortK=null;$('vF').classList.toggle('on',v==='frete');$('vC').classList.toggle('on',v==='carga');renderTable()}
+function page(d){pg+=d;renderTable()}
+function tableData(){
+  if(view==='carga')return ROWS.map(r=>({...r,_n:1}));
+  const g=new Map();
+  ROWS.forEach(r=>{const k=r.frete??('_'+r._i);if(!g.has(k))g.set(k,{...r,_n:0,vl:0,peso:0,vol:0,pago:0,_rotas:new Set(),_cargas:new Set()});
+    const o=g.get(k);o._n++;o.vl+=r.vl;o.peso+=r.peso;o.vol+=r.vol;if(r.pago>o.pago)o.pago=r.pago;o._rotas.add(r.rota);o._cargas.add(r.carga)});
+  return [...g.values()].map(o=>({...o,rota:o._rotas.size>1?o.rota+' (+'+(o._rotas.size-1)+')':o.rota,carga:o._cargas.size>1?o._cargas.size+' cargas':[...o._cargas][0]}));
+}
+const isDate=k=>DATES.includes(k),isNum=k=>NUMS.includes(k);
+function renderTable(){
+  let d=tableData();
+  if(sortK)d.sort((a,b)=>{const x=a[sortK],y=b[sortK];return (x==null)-(y==null)||(isNum(sortK)?x-y:String(x).localeCompare(String(y),'pt-BR',{numeric:true}))*sortD});
+  const tp=Math.max(1,Math.ceil(d.length/PS));pg=Math.min(Math.max(0,pg),tp-1);
+  $('th').innerHTML='<tr>'+COLS.map(([k,n])=>'<th data-k="'+k+'">'+n+(sortK===k?(sortD>0?' ▲':' ▼'):'')+'</th>').join('')+'</tr>';
+  $('th').onclick=e=>{const k=e.target.dataset.k;if(!k)return;sortD=sortK===k?-sortD:1;sortK=k;renderTable()};
+  const esc=s=>String(s??'').replace(/&/g,'&amp;').replace(/</g,'&lt;');
+  $('tb').innerHTML=d.slice(pg*PS,pg*PS+PS).map(r=>'<tr>'+COLS.map(([k])=>{
+    let v=r[k];if(isDate(k))return '<td>'+brd(v)+'</td>';
+    if(k==='vl'||k==='pago')return '<td class="n">'+brl(v)+'</td>';
+    if(k==='peso')return '<td class="n">'+num(v)+'</td>';
+    if(k==='vol')return '<td class="n">'+num(v,4)+'</td>';
+    return '<td>'+esc(v)+'</td>'}).join('')+'</tr>').join('');
+  $('tinfo').textContent=d.length.toLocaleString('pt-BR')+(view==='frete'?' fretes':' cargas');
+  $('pgi').textContent='Página '+(pg+1)+' de '+tp;
+}
+</script>
+</body>
+</html>
